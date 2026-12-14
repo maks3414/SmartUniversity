@@ -17,8 +17,8 @@ groups = {'Пользователи и безопасность': ['roles', 'use
           'Учебный процесс': ['subjects', 'curriculum', 'teacher_subjects', 'enrollments', 'schedule'],
           'Журнал': ['grades', 'grade_history', 'attendance', 'student_rating', 'academic_debts', 'notifications'],
           'Экзамены': ['exams', 'questions', 'answers', 'exam_attempts', 'attempt_answers', 'exam_results']}
-colors = {'Пользователи и безопасность': '#fde2e2', 'Оргструктура': '#e2f0fd', 'Люди': '#e8f8e0', 'Учебный процесс': '#fff3cd', 'Журнал': '#efe2fd', 'Экзамены': '#ffe8d1'}
-dot = ['digraph ER {', 'rankdir=LR; splines=true; nodesep=0.35; ranksep=1.1; fontname="Helvetica"; node [shape=plaintext fontname="Helvetica" fontsize=10]; edge [color="#555566" arrowsize=0.7];']
+colors = {'Пользователи и безопасность': '#ececec', 'Оргструктура': '#e0e0e0', 'Люди': '#f3f3f3', 'Учебный процесс': '#e6e6e6', 'Журнал': '#efefef', 'Экзамены': '#dcdcdc'}
+dot = ['digraph ER {', 'rankdir=LR; splines=true; nodesep=0.35; ranksep=1.1; fontname="Helvetica"; node [shape=plaintext fontname="Helvetica" fontsize=10]; edge [color="#555555" arrowsize=0.7];']
 for gi, (g, ts) in enumerate(groups.items()):
     dot.append('subgraph cluster_%d { label="%s"; style="rounded,filled"; color="#bbbbbb"; fillcolor="#fafafa"; fontsize=14;' % (gi, g))
     for t in ts:

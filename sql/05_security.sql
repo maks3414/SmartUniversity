@@ -18,7 +18,7 @@ GRANT SELECT ON roles, faculties, specialties, study_groups, subjects, curriculu
                 notifications, student_rating, academic_debts, app_settings TO su_teacher;
 GRANT INSERT, UPDATE ON grades, attendance, exams, questions, answers, notifications TO su_teacher;
 GRANT DELETE ON questions, answers TO su_teacher;       -- редактирование своих тестов
--- ОТСУТСТВУЕТ: DELETE на students/grades, любые права на users, audit_logs (запись — только триггеры)
+-- ОТСУТСТВУЕТ: DELETE на students/grades, любые права на users, audit_logs (запись - только триггеры)
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO su_teacher;
 GRANT EXECUTE ON FUNCTION fn_student_avg(int,int), fn_attendance_pct(int,int), fn_top_students(int), fn_close_expired_attempts(),
                           fn_setting(text,numeric), fn_cur_user(), fn_cur_teacher(), fn_cur_student() TO su_teacher;
@@ -90,7 +90,7 @@ CREATE POLICY notif_student_upd ON notifications FOR UPDATE TO su_student USING 
 CREATE POLICY notif_teacher ON notifications FOR ALL TO su_teacher USING (user_id = fn_cur_user() OR sender_id = fn_cur_user()) WITH CHECK (sender_id = fn_cur_user());
 CREATE POLICY notif_reader ON notifications FOR SELECT TO su_reader USING (true);
 
--- Владелец (su_admin) обходит RLS, поэтому видит и меняет всё.
+-- Владелец (su_admin) обходит RLS, поэтому видит и меняет все.
 -- Настройки по умолчанию
 INSERT INTO roles VALUES (1,'admin','Администратор'),(2,'teacher','Преподаватель'),(3,'student','Студент');
 INSERT INTO app_settings VALUES
@@ -98,7 +98,7 @@ INSERT INTO app_settings VALUES
  ('debt_min_score','50','Минимальный средний балл по дисциплине (иначе задолженность)'),
  ('debt_min_attendance','60','Минимальная посещаемость, % (иначе задолженность)');
 
--- ---- Права на представления (views — security_invoker: действуют права и RLS вызывающего) ----
+-- ---- Права на представления (views - security_invoker: действуют права и RLS вызывающего) ----
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO su_reader;   -- включая новые views
 REVOKE SELECT ON users FROM su_reader;
 GRANT SELECT ON v_student_overview, v_student_subject_perf, v_schedule_full, v_teacher_workload, v_rating,

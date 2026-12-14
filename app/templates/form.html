@@ -1,9 +1,11 @@
 {% extends 'base.html' %}{% block content %}
-<div class="row justify-content-center"><div class="col-md-6 col-lg-5"><div class="card card-body"><h4 class="mb-3">{{title}}</h4>
+{% set w = title.split(' ') %}
+<div class="page-head"><div><div class="eyebrow">SmartUniversity</div><h1>{% if w|length>1 %}{{ w[:-1]|join(' ') }} <span class="gold">{{ w[-1] }}</span>{% else %}<span class="gold">{{title}}</span>{% endif %}</h1></div></div>
+<div class="row"><div class="col-md-7 col-lg-5"><div class="card card-body p-4">
 <form method="post">{{ csrf() }}
 {% for f in fields %}<div class="mb-3"><label class="form-label">{{f.label}}</label>
 {% if f.type=='select' %}<select class="form-select" name="{{f.name}}" {{'required' if f.required}}>{% for v,l in f.options %}<option value="{{v}}" {{'selected' if v|string==f.value|string}}>{{l}}</option>{% endfor %}</select>
 {% elif f.type=='textarea' %}<textarea class="form-control" rows="4" name="{{f.name}}" {{'required' if f.required}}>{{f.value}}</textarea>
 {% else %}<input class="form-control" type="{{f.type}}" name="{{f.name}}" value="{{f.value if f.type!='password'}}" {{'required' if f.required}} {{'step=any' if f.type=='number'}}>{% endif %}</div>{% endfor %}
-<button class="btn btn-primary">{{submit}}</button>{% if back %} <a class="btn btn-link" href="{{back}}">Отмена</a>{% endif %}</form>
-{% if title in ['Регистрация'] or 'Вход' in title %}{% endif %}</div></div></div>{% endblock %}
+<button class="btn btn-primary px-4">{{submit}}</button>{% if back %} <a class="btn btn-link" href="{{back}}">Отмена</a>{% endif %}</form>
+</div></div></div>{% endblock %}

@@ -1,0 +1,10 @@
+<svg class="su-logo" viewBox="0 0 430 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SMART UNIVERSITY">
+<g fill="none" stroke="#f3ead2" stroke-width="21" stroke-linejoin="round">
+<path d="M88 52C88 40 76 36 62 36C45 36 34 45 34 58C34 71 45 76 62 80C79 84 90 89 90 102C90 115 77 122 62 122C46 122 34 115 34 103" stroke-linecap="round" transform="translate(0,-8)"/>
+<path d="M112 32V84C112 108 126 116 144 116C162 116 176 108 176 84V32" stroke-linecap="round"/>
+</g>
+<path d="M144 4L180 17L144 30L108 17Z" fill="#e8b45a"/><path d="M168 22V34" stroke="#e8b45a" stroke-width="4" stroke-linecap="round"/><circle cx="168" cy="37" r="4" fill="#e8b45a"/>
+<rect x="198" y="14" width="3" height="100" fill="#f3ead2" opacity=".85"/>
+<text x="216" y="66" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="46" fill="#f3ead2" letter-spacing="1">SMART</text>
+<text x="217" y="104" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="25" fill="#e8b45a" letter-spacing="4.4">UNIVERSITY</text>
+</svg>

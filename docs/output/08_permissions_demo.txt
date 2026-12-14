@@ -73,7 +73,7 @@ SET
 
 INSERT 0 1
 -- поставить оценку в ЧУЖОЙ группе (запрещено политикой RLS):
-psql:08_permissions_demo.sql:47: ERROR:  Преподаватель 1 не ведёт дисциплину 1 в группе студента
+psql:08_permissions_demo.sql:47: ERROR:  Преподаватель 1 не ведет дисциплину 1 в группе студента
 CONTEXT:  PL/pgSQL function trg_grades_check() line 13 at RAISE
 ROLLBACK
 BEGIN
@@ -83,7 +83,7 @@ SET
  1
 (1 row)
 
--- изменить чужую оценку (0 строк — RLS скрывает):
+-- изменить чужую оценку (0 строк - RLS скрывает):
 UPDATE 0
 ROLLBACK
 

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- SMART UNIVERSITY. Шаг 3: функции, процедуры, триггеры.
--- Контекст пользователя приложения передаётся через переменные сессии
+-- Контекст пользователя приложения передается через переменные сессии
 -- app.user_id / app.teacher_id / app.student_id (set_config в транзакции).
 -- =====================================================================
 SET client_min_messages = warning;
@@ -17,14 +17,14 @@ CREATE FUNCTION fn_setting(p_key text, p_default numeric) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$ SELECT coalesce((SELECT value::numeric FROM app_settings WHERE key = p_key), p_default) $$;
 
--- ---------- ФУНКЦИИ РАСЧЁТА ----------
+-- ---------- ФУНКЦИИ РАСЧЕТА ----------
 -- Ф1. Средний балл студента (по дисциплине или общий)
 CREATE FUNCTION fn_student_avg(p_student int, p_subject int DEFAULT NULL) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$ SELECT coalesce(round(avg(score), 2), 0) FROM grades
       WHERE student_id = p_student AND (p_subject IS NULL OR subject_id = p_subject) $$;
 
--- Ф2. Процент посещаемости (опоздание считается как присутствие, уважительная — исключается)
+-- Ф2. Процент посещаемости (опоздание считается как присутствие, уважительная - исключается)
 CREATE FUNCTION fn_attendance_pct(p_student int, p_subject int DEFAULT NULL) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$ SELECT coalesce(round(100.0 * count(*) FILTER (WHERE a.status IN ('present','late'))
@@ -32,7 +32,7 @@ AS $$ SELECT coalesce(round(100.0 * count(*) FILTER (WHERE a.status IN ('present
       FROM attendance a JOIN schedule l USING (lesson_id)
       WHERE a.student_id = p_student AND (p_subject IS NULL OR l.subject_id = p_subject) $$;
 
--- Ф3. Пересчёт рейтинга студента: 80% средний балл + 20% посещаемость
+-- Ф3. Пересчет рейтинга студента: 80% средний балл + 20% посещаемость
 CREATE FUNCTION fn_recalc_rating(p_student int) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -90,7 +90,7 @@ BEGIN
 END $$;
 
 -- ---------- ЭКЗАМЕНЫ ----------
--- Ф6. Завершение попытки: проверка тестов и расчёт результата.
+-- Ф6. Завершение попытки: проверка тестов и расчет результата.
 -- Множественный выбор: вопрос засчитывается, если множество выбранных == множеству правильных.
 CREATE FUNCTION fn_finish_attempt(p_attempt int) RETURNS numeric
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
@@ -149,7 +149,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM students WHERE student_id = p_student AND group_id = e.group_id AND NOT is_archived) THEN
     RAISE EXCEPTION 'Экзамен не назначен вашей группе';
   END IF;
-  IF now() < e.start_time THEN RAISE EXCEPTION 'Экзамен ещё не начался (старт: %)', e.start_time; END IF;
+  IF now() < e.start_time THEN RAISE EXCEPTION 'Экзамен еще не начался (старт: %)', e.start_time; END IF;
   IF now() > e.available_until THEN RAISE EXCEPTION 'Время доступа к экзамену истекло'; END IF;
   SELECT attempt_id INTO v_open FROM exam_attempts
    WHERE exam_id = p_exam AND student_id = p_student AND status = 'in_progress';
@@ -163,7 +163,7 @@ BEGIN
   RETURN v_id;
 END $$;
 
--- Ф9. Сохранение ответа на вопрос (замена выбора). false — время вышло, попытка закрыта.
+-- Ф9. Сохранение ответа на вопрос (замена выбора). false - время вышло, попытка закрыта.
 CREATE FUNCTION fn_save_answer(p_attempt int, p_question int, p_answers int[]) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -196,7 +196,7 @@ BEGIN
   ON CONFLICT (student_id, subject_id) DO NOTHING;
 END $$;
 
--- П2. Перевод студента в другую группу — единая транзакция (COMMIT/ROLLBACK-демо)
+-- П2. Перевод студента в другую группу - единая транзакция (COMMIT/ROLLBACK-демо)
 CREATE PROCEDURE sp_transfer_student(p_student int, p_new_group int)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -226,7 +226,7 @@ CREATE PROCEDURE sp_unarchive_student(p_student int)
 LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$ UPDATE students SET is_archived = false, archived_at = NULL WHERE student_id = p_student $$;
 
--- П4. Восстановление физически удалённого студента из deleted_archive
+-- П4. Восстановление физически удаленного студента из deleted_archive
 CREATE PROCEDURE sp_restore_deleted_student(p_archive int)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -254,7 +254,7 @@ BEGIN
     SELECT group_id INTO v_group FROM students WHERE student_id = NEW.student_id;
     IF NOT EXISTS (SELECT 1 FROM teacher_subjects
                    WHERE teacher_id = fn_cur_teacher() AND subject_id = NEW.subject_id AND group_id = v_group) THEN
-      RAISE EXCEPTION 'Преподаватель % не ведёт дисциплину % в группе студента', fn_cur_teacher(), NEW.subject_id
+      RAISE EXCEPTION 'Преподаватель % не ведет дисциплину % в группе студента', fn_cur_teacher(), NEW.subject_id
         USING ERRCODE = 'insufficient_privilege';
     END IF;
     NEW.teacher_id := fn_cur_teacher();
@@ -286,7 +286,7 @@ END $$;
 CREATE TRIGGER grades_history AFTER INSERT OR UPDATE OR DELETE ON grades
   FOR EACH ROW EXECUTE FUNCTION trg_grades_history();
 
--- Т3. Универсальный аудит INSERT/UPDATE/DELETE (первичный ключ — аргумент триггера)
+-- Т3. Универсальный аудит INSERT/UPDATE/DELETE (первичный ключ - аргумент триггера)
 CREATE FUNCTION trg_audit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -330,7 +330,7 @@ END $$;
 CREATE TRIGGER schedule_conflict BEFORE INSERT OR UPDATE ON schedule
   FOR EACH ROW EXECUTE FUNCTION trg_schedule_conflict();
 
--- Т5. Автоматический пересчёт рейтинга и уведомление при низком среднем балле
+-- Т5. Автоматический пересчет рейтинга и уведомление при низком среднем балле
 CREATE FUNCTION trg_grades_after() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -355,7 +355,7 @@ END $$;
 CREATE TRIGGER grades_after AFTER INSERT OR UPDATE OR DELETE ON grades
   FOR EACH ROW EXECUTE FUNCTION trg_grades_after();
 
--- Т6. Пересчёт рейтинга при изменении посещаемости
+-- Т6. Пересчет рейтинга при изменении посещаемости
 CREATE FUNCTION trg_attendance_after() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
@@ -386,7 +386,7 @@ END $$;
 CREATE TRIGGER attendance_check BEFORE INSERT OR UPDATE ON attendance
   FOR EACH ROW EXECUTE FUNCTION trg_attendance_check();
 
--- Т8. Запрет изменения ответов по завершённой/просроченной попытке
+-- Т8. Запрет изменения ответов по завершенной/просроченной попытке
 CREATE FUNCTION trg_attempt_answers_lock() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$

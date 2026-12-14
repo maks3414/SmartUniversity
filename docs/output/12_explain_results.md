@@ -5,9 +5,9 @@
 | Q3 | Посещаемость одного студента | 4.133 | Seq Scan on attendance | 0.023 | Bitmap Heap Scan on attendance | ×179.7 |
 | Q4 | Журнал аудита: последние записи по таблице | 3.401 | Seq Scan on audit_logs | 0.018 | Index Scan using idx_audit_table_time on audit_logs | ×188.9 |
 | Q5 | Расписание преподавателя на период | 0.036 | Seq Scan on schedule | 0.013 | Bitmap Heap Scan on schedule | ×2.8 |
-| Q6 | Список студентов группы с рейтингом (страница отчёта) | 1.087 | Seq Scan on student_rating r | 0.902 | Seq Scan on student_rating r | ×1.2 |
+| Q6 | Список студентов группы с рейтингом (страница отчета) | 1.087 | Seq Scan on student_rating r | 0.902 | Seq Scan on student_rating r | ×1.2 |
 
-### Q1 — Оценки студента по дисциплине (журнал)
+### Q1 - Оценки студента по дисциплине (журнал)
 ```sql
 SELECT avg(score) FROM grades WHERE student_id = 4321 AND subject_id = 2
 ```
@@ -42,7 +42,7 @@ Planning Time: 0.031 ms
 Execution Time: 0.019 ms
 ```
 
-### Q2 — Поиск студента по префиксу ФИО
+### Q2 - Поиск студента по префиксу ФИО
 ```sql
 SELECT student_id, full_name FROM students WHERE lower(full_name) LIKE 'нагрузкин студент №50%'
 ```
@@ -68,7 +68,7 @@ Planning Time: 0.027 ms
 Execution Time: 0.079 ms
 ```
 
-### Q3 — Посещаемость одного студента
+### Q3 - Посещаемость одного студента
 ```sql
 SELECT status, count(*) FROM attendance WHERE student_id = 4321 GROUP BY status
 ```
@@ -108,7 +108,7 @@ Planning Time: 0.015 ms
 Execution Time: 0.023 ms
 ```
 
-### Q4 — Журнал аудита: последние записи по таблице
+### Q4 - Журнал аудита: последние записи по таблице
 ```sql
 SELECT * FROM audit_logs WHERE table_name = 'grades' ORDER BY created_at DESC LIMIT 50
 ```
@@ -138,7 +138,7 @@ Planning Time: 0.015 ms
 Execution Time: 0.018 ms
 ```
 
-### Q5 — Расписание преподавателя на период
+### Q5 - Расписание преподавателя на период
 ```sql
 SELECT * FROM schedule WHERE teacher_id = 3 AND lesson_date BETWEEN '2026-12-07' AND '2026-12-20' ORDER BY lesson_date, start_time
 ```
@@ -172,7 +172,7 @@ Planning Time: 0.024 ms
 Execution Time: 0.045 ms
 ```
 
-### Q6 — Список студентов группы с рейтингом (страница отчёта)
+### Q6 - Список студентов группы с рейтингом (страница отчета)
 ```sql
 SELECT s.full_name, r.rating FROM students s JOIN student_rating r USING(student_id) WHERE s.group_id = 5 ORDER BY r.rating DESC LIMIT 20
 ```

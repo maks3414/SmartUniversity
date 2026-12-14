@@ -1,5 +1,4 @@
-{% extends 'base.html' %}{% block content %}<h3>Электронный журнал</h3>
-<p class="text-muted">Нагрузка: {{t.assignments}} назначений, {{t.total_hours}} ч., студентов: {{t.students}}</p>
+{% extends 'base.html' %}{% block content %}<div class="page-head"><div><div class="eyebrow">Личный кабинет преподавателя</div><h1>Электронный <span class="gold">журнал</span></h1><p class="text-muted mb-0 mt-2">Нагрузка: {{t.assignments}} назначений, {{t.total_hours}} ч., студентов: {{t.students}}</p></div></div>
 <div class="row g-3"><div class="col-lg-7"><div class="card card-body"><h5>Мои дисциплины и группы</h5><table class="table table-sm table-hover">
 <thead><tr><th>Группа</th><th>Дисциплина</th><th>Студентов</th><th></th></tr></thead>{% for a in asg %}<tr><td>{{a.grp}}</td><td>{{a.subject}}</td><td>{{a.n}}</td><td><a class="btn btn-sm btn-primary" href="/journal/{{a.subject_id}}/{{a.group_id}}">Открыть журнал</a></td></tr>{% endfor %}</table></div></div>
 <div class="col-lg-5"><div class="card card-body"><h5>Ближайшие занятия</h5><table class="table table-sm">{% for l in today %}<tr><td>{{l.lesson_date}}</td><td>{{l.start_time}}</td><td>{{l.group_name}}</td><td>{{l.subject}}</td><td><a href="/attendance/{{l.lesson_id}}">отметить</a></td></tr>{% endfor %}</table></div></div></div>{% endblock %}

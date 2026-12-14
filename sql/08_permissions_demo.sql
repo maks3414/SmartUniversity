@@ -1,5 +1,5 @@
 -- =====================================================================
--- Демонстрация прав ролей СУБД (зад. 1–4). Запуск: psql -U su_admin -d smart_university -f 08_...sql
+-- Демонстрация прав ролей СУБД (зад. 1-4). Запуск: psql -U su_admin -d smart_university -f 08_...sql
 -- su_admin является членом ролей и может выполнять SET ROLE.
 -- Контекст веб-пользователя имитируем через set_config('app.teacher_id', ...).
 -- =====================================================================
@@ -47,7 +47,7 @@ INSERT INTO grades(student_id, subject_id, score) SELECT student_id, subject_id,
 INSERT INTO grades(student_id, subject_id, score) VALUES (:foreign_student, :foreign_subject, 99);
 ROLLBACK;
 BEGIN; SET LOCAL ROLE su_teacher; SELECT set_config('app.teacher_id','1',true);
-\echo '-- изменить чужую оценку (0 строк — RLS скрывает):'
+\echo '-- изменить чужую оценку (0 строк - RLS скрывает):'
 UPDATE grades SET score = 1 WHERE student_id NOT IN (SELECT student_id FROM students WHERE group_id IN (SELECT group_id FROM teacher_subjects WHERE teacher_id=1));
 ROLLBACK;
 

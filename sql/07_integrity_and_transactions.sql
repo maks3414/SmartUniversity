@@ -46,7 +46,7 @@ SELECT count(*) AS faculties_after_rollback FROM faculties;
 \echo '--- 4. Откат при ошибке в середине транзакции (атомарность перевода студента) ---'
 SELECT student_id, group_id FROM students WHERE student_id=1;
 BEGIN;
-  UPDATE students SET group_id = 2 WHERE student_id = 1;          -- шаг 1 прошёл
+  UPDATE students SET group_id = 2 WHERE student_id = 1;          -- шаг 1 прошел
   INSERT INTO grades(student_id,subject_id,score) VALUES (1,1,101);  -- шаг 2: ошибка CHECK
 ROLLBACK;                                                          -- вся транзакция отменена
 SELECT student_id, group_id AS group_id_unchanged FROM students WHERE student_id=1;

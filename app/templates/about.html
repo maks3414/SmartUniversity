@@ -1,0 +1,8 @@
+{% extends 'pub_base.html' %}{% block content %}
+<div class="pub-page"><div class="eyebrow">О системе</div><h1>Как это <span class="gold">устроено</span></h1>
+<p class="lead mb-5">SmartUniversity построена вокруг реляционной базы данных: правила целостности и безопасности хранятся в PostgreSQL, а веб-приложение остается тонким слоем над ней.</p>
+<div class="numbers mb-5">{% for n,l in [('29','таблиц в 3НФ'),('11','представлений'),('32','функций и процедур'),('15','триггеров')] %}<div class="card stat-card"><div class="num">{{n}}</div><div class="lbl">{{l}}</div></div>{% endfor %}</div>
+<div class="row g-4"><div class="col-lg-6"><div class="card card-body p-4 h-100"><h5 class="gold mb-3">Технологии</h5><div class="kv">
+<b>СУБД</b><span>PostgreSQL 16</span><b>Сервер</b><span>Python, Flask, Jinja2</span><b>Интерфейс</b><span>Bootstrap 5, адаптивная верстка</span><b>Отчеты</b><span>Выгрузка в Excel (openpyxl)</span><b>Резервирование</b><span>pg_dump и pg_restore</span></div></div></div>
+<div class="col-lg-6"><div class="card card-body p-4 h-100"><h5 class="gold mb-3">Защита данных</h5><div class="kv">
+<b>Роли СУБД</b><span>su_admin, su_teacher, su_student, su_reader</span><b>Доступ по строкам</b><span>27 политик RLS</span><b>Пароли</b><span>Хеш scrypt</span><b>Входы</b><span>Блокировка после 5 ошибок, история входов</span><b>Формы</b><span>CSRF-токены, параметризованные запросы</span></div></div></div></div></div>{% endblock %}

@@ -1,0 +1,23 @@
+{% from '_icons.html' import icon %}
+<!doctype html><html lang="ru" data-bs-theme="dark"><head>{% include '_head.html' %}</head><body>
+<div class="auth">
+ <div class="auth-left">
+  <a href="/">{% include '_logo.html' %}</a>
+  <div><div class="eyebrow">{{eyebrow}}</div><h1>{{h1}} <span class="gold">{{gold}}</span></h1><p>{{lead}}</p>
+  <img class="auth-art" src="/static/login_art.svg" alt=""></div>
+  <div class="auth-foot">SmartUniversity · Информационная система</div>
+ </div>
+ <div class="auth-right"><div class="auth-card">
+  <div class="lock">{{ icon('lock') }}</div>
+  <div class="eyebrow">{{section}}</div><h2>{{title}}</h2><div class="sub">{{sub}}</div>
+  {% with m = get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="alert alert-{{c}} py-2 small">{{t}}</div>{% endfor %}{% endwith %}
+  <form method="post" autocomplete="on">{{ csrf() }}
+  {% for f in fields %}<div class="mb-3"><label class="form-label">{{f.label}}</label>
+   {% if f.type=='select' %}<select class="form-select" name="{{f.name}}">{% for v,l in f.options %}<option value="{{v}}">{{l}}</option>{% endfor %}</select>
+   {% elif f.type=='password' %}<div class="pw"><input class="form-control" type="password" name="{{f.name}}" placeholder="{{f.placeholder or ''}}" required><button type="button" class="toggle" onclick="var i=this.previousElementSibling;i.type=i.type=='password'?'text':'password';this.textContent=i.type=='password'?'Показать':'Скрыть'">Показать</button></div>
+   {% else %}<input class="form-control" type="{{f.type}}" name="{{f.name}}" value="{{f.value}}" placeholder="{{f.placeholder or ''}}" {{'required' if f.required}} {{'autofocus' if f.autofocus}}>{% endif %}</div>{% endfor %}
+  <button class="btn btn-primary">{{submit}}</button></form>
+  <div class="links">{% for h,t in links %}<a href="{{h}}">{{t}}</a>{% endfor %}</div>
+  {% if demo %}<div class="demo"><b class="gold">Демо-доступ</b><br>Администратор: <code>admin</code> / <code>Admin#2026</code><br>Преподаватель: <code>teacher01</code> / <code>Teacher#2026</code><br>Студент: <code>student001</code> / <code>Student#2026</code></div>{% endif %}
+ </div></div>
+</div></body></html>

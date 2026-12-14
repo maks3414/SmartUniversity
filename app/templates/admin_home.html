@@ -1,3 +1,3 @@
-{% extends 'base.html' %}{% block content %}<h3 class="mb-3">Панель администратора</h3>
+{% extends 'base.html' %}{% block content %}<div class="page-head"><div><div class="eyebrow">SmartUniversity</div><h1>Панель <span class="gold">администратора</span></h1></div></div>
 <div class="row g-3">{% for l,v,h in [('Студентов',st.students,'/students'),('Преподавателей',st.teachers,'/teachers'),('Групп',st.groups,'/ref/groups'),('Дисциплин',st.subjects,'/ref/subjects'),('Ожидают активации',st.pending,'/admin/users'),('Долгов',st.debts,'/reports/debts'),('Средний балл',st.avg_score,'/reports/faculty')] %}
-<div class="col-6 col-md-3"><a class="text-decoration-none" href="{{h}}"><div class="card card-body text-center"><div class="display-6">{{v}}</div><div class="text-muted">{{l}}</div></div></a></div>{% endfor %}</div>{% endblock %}
+<div class="col-6 col-md-3"><a class="text-decoration-none" href="{{h}}"><div class="card stat-card text-center"><div class="num">{{v}}</div><div class="lbl">{{l}}</div></div></a></div>{% endfor %}</div>{% endblock %}
