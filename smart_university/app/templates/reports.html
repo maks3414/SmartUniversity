@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block content %}<h3 class="mb-3">Отчёты и аналитика</h3><div class="list-group col-lg-6">
+{% for k,t in reps %}<a class="list-group-item list-group-item-action" href="/reports/{{k}}">{{t}}</a>{% endfor %}</div>{% endblock %}

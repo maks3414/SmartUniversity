@@ -1,0 +1,30 @@
+SET
+INSERT 0 6000
+Time: 60.773 ms
+INSERT 0 30000
+Time: 91.433 ms
+INSERT 0 120000
+Time: 688.544 ms
+INSERT 0 131500
+Time: 457.742 ms
+INSERT 0 50000
+Time: 233.611 ms
+SET
+Time: 0.091 ms
+ fn_recalc_all_ratings 
+-----------------------
+                  6072
+(1 row)
+Time: 4903.248 ms (00:04.903)
+ANALYZE
+Time: 228.905 ms
+       t        | count  
+----------------+--------
+ student_rating |   6072
+ students       |   6072
+ enrollments    |  30360
+ audit_logs     |  50000
+ grades         | 121428
+ attendance     | 134380
+(6 rows)
+Time: 16.806 ms

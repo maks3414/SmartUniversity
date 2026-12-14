@@ -1,0 +1,2 @@
+Создано: ./tools/../backup/smart_university_20261214_210215.dump
+Проверка архива (pg_restore --list): OK

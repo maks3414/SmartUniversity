@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block content %}<div class="card card-body text-center col-md-6 mx-auto"><h3>{{r.title}}</h3>
+<div class="display-3 {{'text-success' if r.passed else 'text-danger'}}">{{r.percent}}%</div><div class="fs-5">{{'Экзамен сдан' if r.passed else 'Экзамен не сдан'}}</div>
+<div class="text-muted">Баллы: {{r.points}} из {{r.max_points}}{{' · время вышло, попытка закрыта автоматически' if r.status=='expired'}}</div><a class="btn btn-primary mt-3" href="/exams">К экзаменам</a></div>{% endblock %}

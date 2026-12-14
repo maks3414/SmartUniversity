@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<div class="row justify-content-center"><div class="col-md-4"><div class="card card-body"><h4 class="mb-3">Вход в систему</h4>
+<form method="post">{{ csrf() }}<div class="mb-3"><label class="form-label">Логин</label><input class="form-control" name="login" required autofocus></div>
+<div class="mb-3"><label class="form-label">Пароль</label><input class="form-control" type="password" name="password" required></div>
+<button class="btn btn-primary w-100">Войти</button></form>
+<div class="mt-3 small"><a href="/register">Регистрация</a> · <a href="/forgot">Забыли пароль?</a></div>
+<hr><div class="small text-muted">Демо-доступ: <code>admin / Admin#2026</code>, <code>teacher01 / Teacher#2026</code>, <code>student001 / Student#2026</code></div></div></div></div>{% endblock %}

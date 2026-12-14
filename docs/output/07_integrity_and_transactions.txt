@@ -1,0 +1,93 @@
+--- 1. Нарушения ограничений целостности (каждый запрос должен завершиться ошибкой) ---
+[PK/UNIQUE] дубль номера студенческого билета:
+psql:07_integrity_and_transactions.sql:9: ERROR:  duplicate key value violates unique constraint "students_student_card_no_key"
+DETAIL:  Key (student_card_no)=(SU220001) already exists.
+[FOREIGN KEY] студент в несуществующей группе:
+psql:07_integrity_and_transactions.sql:11: ERROR:  insert or update on table "students" violates foreign key constraint "students_group_id_fkey"
+DETAIL:  Key (group_id)=(9999) is not present in table "study_groups".
+[CHECK] оценка 150:
+psql:07_integrity_and_transactions.sql:13: ERROR:  new row for relation "grades" violates check constraint "grades_score_check"
+DETAIL:  Failing row contains (1432, 1, 1, null, current, 150.00, 2026-12-14, null).
+[CHECK] дата рождения в будущем:
+psql:07_integrity_and_transactions.sql:15: ERROR:  new row for relation "students" violates check constraint "students_birth_date_check"
+DETAIL:  Failing row contains (79, null, Будущий Студент, 2031-01-01, null, null, SU00002, 1, 2024, active, f, null).
+[NOT NULL] студент без ФИО:
+psql:07_integrity_and_transactions.sql:17: ERROR:  null value in column "full_name" of relation "students" violates not-null constraint
+DETAIL:  Failing row contains (80, null, null, 2004-01-01, null, null, SU00003, 1, 2024, active, f, null).
+[CHECK] статус вне списка:
+psql:07_integrity_and_transactions.sql:19: ERROR:  new row for relation "students" violates check constraint "students_status_check"
+DETAIL:  Failing row contains (1, 16, Ахметов Алмас Петрович, 2003-06-22, +77476094766, student001@smart.edu, SU220001, 1, 2022, unknown, f, null).
+[FK RESTRICT] удаление группы со студентами:
+psql:07_integrity_and_transactions.sql:21: ERROR:  update or delete on table "study_groups" violates foreign key constraint "students_group_id_fkey" on table "students"
+DETAIL:  Key (group_id)=(1) is still referenced from table "students".
+[TRIGGER] оценка студенту, не записанному на дисциплину:
+psql:07_integrity_and_transactions.sql:25: ERROR:  Студент 7 не записан на дисциплину 3: оценка запрещена
+CONTEXT:  PL/pgSQL function trg_grades_check() line 6 at RAISE
+[CHECK] экзамен: окончание раньше начала:
+psql:07_integrity_and_transactions.sql:27: ERROR:  new row for relation "exams" violates check constraint "exams_check"
+DETAIL:  Failing row contains (5, 1, 1, null, X, 2026-12-14 20:56:33.975189+05, 2026-12-13 20:56:33.975189+05, 10, 1, 50).
+
+--- 2. Транзакция с COMMIT ---
+ faculties_before 
+------------------
+                6
+(1 row)
+
+BEGIN
+INSERT 0 1
+INSERT 0 1
+COMMIT
+ faculties_after_commit 
+------------------------
+                      7
+(1 row)
+
+--- 3. Транзакция с ROLLBACK ---
+BEGIN
+DELETE 1
+DELETE 1
+ faculties_inside_tx 
+---------------------
+                   6
+(1 row)
+
+ROLLBACK
+ faculties_after_rollback 
+--------------------------
+                        7
+(1 row)
+
+--- 4. Откат при ошибке в середине транзакции (атомарность перевода студента) ---
+ student_id | group_id 
+------------+----------
+          1 |        1
+(1 row)
+
+BEGIN
+UPDATE 1
+psql:07_integrity_and_transactions.sql:50: ERROR:  new row for relation "grades" violates check constraint "grades_score_check"
+DETAIL:  Failing row contains (1434, 1, 1, null, current, 101.00, 2026-12-14, null).
+ROLLBACK
+ student_id | group_id_unchanged 
+------------+--------------------
+          1 |                  1
+(1 row)
+
+--- 5. Процедура с внутренней транзакционностью: sp_transfer_student ---
+BEGIN
+CALL
+ student_id | new_group | active_enrollments 
+------------+-----------+--------------------
+          1 |         2 |                  5
+(1 row)
+
+ROLLBACK
+ student_id | group_after_rollback 
+------------+----------------------
+          1 |                    1
+(1 row)
+
+psql:07_integrity_and_transactions.sql:60: ERROR:  Группа 9999 не существует
+CONTEXT:  PL/pgSQL function sp_transfer_student(integer,integer) line 7 at RAISE
+DELETE 1
+DELETE 1

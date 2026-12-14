@@ -1,0 +1,130 @@
+== Роли СУБД и их атрибуты ==
+  rolname   | login | superuser | createrole 
+------------+-------+-----------+------------
+ su_admin   | t     | f         | t
+ su_reader  | t     | f         | f
+ su_student | t     | f         | f
+ su_teacher | t     | f         | f
+(4 rows)
+
+== Матрица прав на таблицы (S=SELECT I=INSERT U=UPDATE D=DELETE) ==
+  table_name   | teacher | student | reader 
+---------------+---------+---------+--------
+ answers       | DISU    |         | S
+ attendance    | ISU     | S       | S
+ audit_logs    |         |         | S
+ exams         | ISU     | S       | S
+ grades        | ISU     | S       | S
+ notifications | ISU     | S       | S
+ schedule      | S       | S       | S
+ students      | S       | S       | S
+(8 rows)
+
+
+== Преподаватель (su_teacher), teacher_id = 1 ==
+BEGIN
+SET
+ set_config | set_config 
+------------+------------
+ 1          | 2
+(1 row)
+
+-- видит только свои группы:
+ visible_students | visible_grades 
+------------------+----------------
+               30 |            121
+(1 row)
+
+-- удалить студента:
+psql:08_permissions_demo.sql:32: ERROR:  permission denied for table students
+ROLLBACK
+BEGIN
+SET
+ set_config 
+------------
+ 1
+(1 row)
+
+-- изменить данные студента:
+psql:08_permissions_demo.sql:36: ERROR:  permission denied for table students
+ROLLBACK
+BEGIN
+SET
+ set_config 
+------------
+ 1
+(1 row)
+
+-- прочитать таблицу пользователей (хеши паролей):
+psql:08_permissions_demo.sql:40: ERROR:  permission denied for table users
+ROLLBACK
+BEGIN
+SET
+ set_config 
+------------
+ 1
+(1 row)
+
+-- поставить оценку в СВОЕЙ группе (разрешено):
+ grade_id | student_id | subject_id | score | teacher_id 
+----------+------------+------------+-------+------------
+     1435 |         31 |          1 | 77.00 |          1
+(1 row)
+
+INSERT 0 1
+-- поставить оценку в ЧУЖОЙ группе (запрещено политикой RLS):
+psql:08_permissions_demo.sql:47: ERROR:  Преподаватель 1 не ведёт дисциплину 1 в группе студента
+CONTEXT:  PL/pgSQL function trg_grades_check() line 13 at RAISE
+ROLLBACK
+BEGIN
+SET
+ set_config 
+------------
+ 1
+(1 row)
+
+-- изменить чужую оценку (0 строк — RLS скрывает):
+UPDATE 0
+ROLLBACK
+
+== Студент (su_student), student_id = 1 ==
+BEGIN
+SET
+ set_config | set_config 
+------------+------------
+ 1          | 17
+(1 row)
+
+ my_grades_only | students_visible_in_grades 
+----------------+----------------------------
+             22 |                          1
+(1 row)
+
+-- поставить себе оценку:
+psql:08_permissions_demo.sql:59: ERROR:  permission denied for table grades
+ROLLBACK
+BEGIN
+SET
+ set_config 
+------------
+ 1
+(1 row)
+
+-- прочитать правильные ответы экзамена:
+psql:08_permissions_demo.sql:63: ERROR:  permission denied for table answers
+ROLLBACK
+
+== Только чтение (su_reader) ==
+BEGIN
+SET
+ readable_students 
+-------------------
+                72
+(1 row)
+
+psql:08_permissions_demo.sql:70: ERROR:  permission denied for table students
+ROLLBACK
+BEGIN
+SET
+psql:08_permissions_demo.sql:73: ERROR:  permission denied for table users
+ROLLBACK

@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}<h3>{{e.title}}</h3><p class="text-muted">{{e.subject}} · {{e.grp}} · {{e.duration_min}} мин · попыток: {{e.max_attempts}} · проходной {{e.pass_percent}}%</p>
+<div class="row g-3"><div class="col-lg-7">{% for x in qs %}<div class="card card-body mb-2"><div class="d-flex justify-content-between"><b>{{loop.index}}. {{x.text}} <span class="badge bg-light text-dark">{{x.points}} б.</span></b>
+<form method="post" action="/questions/{{x.question_id}}/delete" onsubmit="return confirm('Удалить вопрос?')">{{csrf()}}<button class="btn btn-sm btn-outline-danger">×</button></form></div>
+<ul class="mb-0">{% for a in x.answers %}<li class="{{'text-success fw-bold' if a.is_correct}}">{{a.text}}{{' ✓' if a.is_correct}}</li>{% endfor %}</ul></div>{% else %}<div class="alert alert-info">Вопросов пока нет</div>{% endfor %}</div>
+<div class="col-lg-5"><form method="post" class="card card-body">{{csrf()}}<h5>Добавить вопрос</h5><textarea name="text" required class="form-control mb-2" placeholder="Текст вопроса"></textarea>
+<input name="points" type="number" step="0.5" value="1" class="form-control mb-2" style="width:100px">
+{% for i in range(1,7) %}<div class="input-group mb-1"><div class="input-group-text"><input type="checkbox" name="c{{i}}" title="правильный"></div><input class="form-control" name="a{{i}}" placeholder="Вариант {{i}}"></div>{% endfor %}
+<div class="small text-muted mb-2">Отметьте один или несколько правильных вариантов.</div><button class="btn btn-primary">Добавить</button></form></div></div>{% endblock %}
