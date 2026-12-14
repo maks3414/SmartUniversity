@@ -11,7 +11,8 @@ from functools import wraps
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SU_SECRET', 'dev-secret-change-me')
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
+                  SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE') == '1')
 DSN = dict(host=os.environ.get('PGHOST', 'localhost'), port=os.environ.get('PGPORT', 5432),
            dbname=os.environ.get('SU_DB', 'smart_university'), user=os.environ.get('SU_DB_USER', 'su_admin'),
            password=os.environ.get('SU_DB_PASSWORD', 'admin_demo_pwd'))
