@@ -1,39 +1,32 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ title or 'SMART UNIVERSITY' }}</title>
-<link href="/static/bootstrap.min.css" rel="stylesheet">
-<style>body{background:#f4f6fa}.navbar-brand b{color:#ffc107}.card{border:0;box-shadow:0 1px 4px rgba(0,0,0,.08)}th{white-space:nowrap}</style></head><body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4"><div class="container-fluid">
-<a class="navbar-brand" href="/">🎓 SMART <b>UNIVERSITY</b></a>
+<!doctype html><html lang="ru" data-bs-theme="dark"><head>{% include '_head.html' %}</head><body>
+{% macro nl(href,label) %}<li class="nav-item"><a class="nav-link {{ 'active' if (request.path==href or (href!='/' and request.path.startswith(href))) }}" href="{{href}}">{{label}}</a></li>{% endmacro %}
+<nav class="navbar navbar-expand-lg su-nav mb-4"><div class="container-fluid px-4">
+<a class="navbar-brand" href="/">{% include '_logo.html' %}</a>
 <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nv"><span class="navbar-toggler-icon"></span></button>
 <div class="collapse navbar-collapse" id="nv"><ul class="navbar-nav me-auto">
 {% if me %}
  {% if me.role=='admin' %}
-  <li class="nav-item"><a class="nav-link" href="/students">Студенты</a></li><li class="nav-item"><a class="nav-link" href="/teachers">Преподаватели</a></li>
-  <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">Учебный процесс</a><ul class="dropdown-menu">
+  {{ nl('/students','Студенты') }}{{ nl('/teachers','Преподаватели') }}
+  <li class="nav-item dropdown"><a class="nav-link dropdown-toggle {{ 'active' if request.path.startswith('/ref') or request.path=='/curriculum' }}" data-bs-toggle="dropdown" href="#">Учебный процесс</a><ul class="dropdown-menu">
    {% for k,t in [('faculties','Факультеты'),('specialties','Специальности'),('groups','Группы'),('subjects','Дисциплины'),('classrooms','Аудитории')] %}<li><a class="dropdown-item" href="/ref/{{k}}">{{t}}</a></li>{% endfor %}
    <li><a class="dropdown-item" href="/curriculum">Учебные планы</a></li></ul></li>
-  <li class="nav-item"><a class="nav-link" href="/schedule">Расписание</a></li><li class="nav-item"><a class="nav-link" href="/exams">Экзамены</a></li>
-  <li class="nav-item"><a class="nav-link" href="/reports">Отчёты</a></li><li class="nav-item"><a class="nav-link" href="/notify">Уведомления</a></li>
-  <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">Админ</a><ul class="dropdown-menu">
+  {{ nl('/schedule','Расписание') }}{{ nl('/exams','Экзамены') }}{{ nl('/reports','Отчеты') }}{{ nl('/notify','Уведомления') }}
+  <li class="nav-item dropdown"><a class="nav-link dropdown-toggle {{ 'active' if request.path.startswith('/admin') }}" data-bs-toggle="dropdown" href="#">Админ</a><ul class="dropdown-menu">
    <li><a class="dropdown-item" href="/admin/users">Пользователи</a></li><li><a class="dropdown-item" href="/admin/logins">История входов</a></li>
-   <li><a class="dropdown-item" href="/admin/audit">Журнал действий</a></li><li><a class="dropdown-item" href="/admin/deleted">Архив удалённых</a></li>
+   <li><a class="dropdown-item" href="/admin/audit">Журнал действий</a></li><li><a class="dropdown-item" href="/admin/deleted">Архив удаленных</a></li>
    <li><a class="dropdown-item" href="/admin/settings">Правила успеваемости</a></li></ul></li>
  {% elif me.role=='teacher' %}
-  <li class="nav-item"><a class="nav-link" href="/">Журнал</a></li><li class="nav-item"><a class="nav-link" href="/my/lessons">Мои занятия</a></li>
-  <li class="nav-item"><a class="nav-link" href="/students">Студенты</a></li><li class="nav-item"><a class="nav-link" href="/schedule">Расписание</a></li>
-  <li class="nav-item"><a class="nav-link" href="/exams">Экзамены</a></li><li class="nav-item"><a class="nav-link" href="/reports">Отчёты</a></li>
-  <li class="nav-item"><a class="nav-link" href="/notify">Уведомления</a></li>
+  {{ nl('/','Журнал') }}{{ nl('/my/lessons','Мои занятия') }}{{ nl('/students','Студенты') }}{{ nl('/schedule','Расписание') }}{{ nl('/exams','Экзамены') }}{{ nl('/reports','Отчеты') }}{{ nl('/notify','Уведомления') }}
  {% else %}
-  <li class="nav-item"><a class="nav-link" href="/">Кабинет</a></li><li class="nav-item"><a class="nav-link" href="/schedule">Расписание</a></li>
-  <li class="nav-item"><a class="nav-link" href="/my/grades">Оценки</a></li><li class="nav-item"><a class="nav-link" href="/my/attendance">Посещаемость</a></li>
-  <li class="nav-item"><a class="nav-link" href="/exams">Экзамены</a></li>
-  <li class="nav-item"><a class="nav-link" href="/notifications">Уведомления {% if unread %}<span class="badge bg-danger">{{unread}}</span>{% endif %}</a></li>
+  {{ nl('/','Кабинет') }}{{ nl('/schedule','Расписание') }}{{ nl('/my/grades','Оценки') }}{{ nl('/my/attendance','Посещаемость') }}{{ nl('/exams','Экзамены') }}
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.path=='/notifications' }}" href="/notifications">Уведомления {% if unread %}<span class="badge bg-danger">{{unread}}</span>{% endif %}</a></li>
  {% endif %}
 {% endif %}</ul>
-{% if me %}<span class="navbar-text me-3">{{ me.login }} · {{ {'admin':'администратор','teacher':'преподаватель','student':'студент'}[me.role] }}</span>
-<a class="btn btn-sm btn-outline-light me-2" href="/password">Пароль</a><a class="btn btn-sm btn-outline-warning" href="/logout">Выход</a>{% endif %}
+{% if me %}<div class="user-chip me-3"><span class="ava">{{ me.login[0]|upper }}</span><span>{{ me.login }}<br><small class="gold">{{ {'admin':'администратор','teacher':'преподаватель','student':'студент'}[me.role] }}</small></span></div>
+<a class="btn btn-sm btn-outline-secondary me-2" href="/password">Пароль</a><a class="btn btn-sm btn-outline-warning" href="/logout">Выход</a>{% endif %}
 </div></div></nav>
-<div class="container-fluid px-4 pb-5">
+<div class="container-fluid px-4 pb-4">
 {% with m = get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="alert alert-{{c}} alert-dismissible">{{t}}<button class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endwith %}
 {% block content %}{% endblock %}</div>
+<div class="footer">SMARTUNIVERSITY · ИНФОРМАЦИОННАЯ СИСТЕМА УПРАВЛЕНИЯ УНИВЕРСИТЕТОМ</div>
 <script src="/static/bootstrap.bundle.min.js"></script></body></html>

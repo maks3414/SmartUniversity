@@ -110,7 +110,7 @@ CREATE TABLE teacher_subjects (            -- назначение: препод
   teacher_id    integer NOT NULL REFERENCES teachers(teacher_id) ON DELETE CASCADE,
   subject_id    integer NOT NULL REFERENCES subjects(subject_id) ON DELETE CASCADE,
   group_id      integer NOT NULL REFERENCES study_groups(group_id) ON DELETE CASCADE,
-  UNIQUE (subject_id, group_id)            -- одну дисциплину в группе ведёт один преподаватель
+  UNIQUE (subject_id, group_id)            -- одну дисциплину в группе ведет один преподаватель
 );
 
 CREATE TABLE enrollments (                 -- запись студента на дисциплину
@@ -251,7 +251,7 @@ CREATE TABLE notifications (
 
 CREATE TABLE audit_logs (
   audit_id   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id    integer,                        -- users.user_id (без FK — журнал неизменяем)
+  user_id    integer,                        -- users.user_id (без FK - журнал неизменяем)
   db_user    name NOT NULL DEFAULT current_user,
   table_name varchar(40) NOT NULL,
   operation  varchar(6) NOT NULL CHECK (operation IN ('INSERT','UPDATE','DELETE')),
@@ -285,7 +285,7 @@ CREATE TABLE academic_debts (              -- формируется fn_refresh_
   UNIQUE (student_id, subject_id, reason)
 );
 
-CREATE TABLE deleted_archive (             -- архив удалённых записей (восстановление)
+CREATE TABLE deleted_archive (             -- архив удаленных записей (восстановление)
   archive_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   table_name  varchar(40) NOT NULL,
   record_id   text NOT NULL,

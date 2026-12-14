@@ -1,11 +1,12 @@
 {% extends 'base.html' %}{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3"><h3>{{title}}</h3><div>{{ top or '' }} {{ extra or '' }}</div></div>
+{% set w = title.split(' ') %}
+<div class="page-head"><div><div class="eyebrow">SmartUniversity</div><h1>{% if w|length>1 %}{{ w[:-1]|join(' ') }} <span class="gold">{{ w[-1] }}</span>{% else %}<span class="gold">{{title}}</span>{% endif %}</h1></div><div>{{ top or '' }} {{ extra or '' }}</div></div>
 {% if filters %}<form class="card card-body mb-3 row g-2 flex-row align-items-end" method="get">
-{% for f in filters %}<div class="col-auto"><label class="form-label small mb-0">{{f[1]}}</label>
+{% for f in filters %}<div class="col-auto"><label class="form-label small mb-1">{{f[1]}}</label>
 {% if f[2] is string %}<input class="form-control form-control-sm" type="{{f[2]}}" name="{{f[0]}}" value="{{f[3]}}">
 {% else %}<select class="form-select form-select-sm" name="{{f[0]}}">{% for v,l in f[2] %}<option value="{{v}}" {{'selected' if v|string==f[3]|string}}>{{l}}</option>{% endfor %}</select>{% endif %}</div>{% endfor %}
 <div class="col-auto"><button class="btn btn-sm btn-primary">Применить</button></div></form>{% endif %}
 <div class="card"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
-<thead class="table-light"><tr>{% for k,l in cols %}<th>{{l}}</th>{% endfor %}</tr></thead><tbody>
+<thead><tr>{% for k,l in cols %}<th>{{l}}</th>{% endfor %}</tr></thead><tbody>
 {% for r in rows %}<tr>{% for k,l in cols %}<td>{{ r[k] if r[k] is not none else '' }}</td>{% endfor %}</tr>
-{% else %}<tr><td colspan="{{cols|length}}" class="text-center text-muted p-4">Нет данных</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}
+{% else %}<tr><td colspan="{{cols|length}}" class="text-center text-muted p-5">Нет данных</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

@@ -1,5 +1,5 @@
-"""SMART UNIVERSITY — веб-интерфейс (Flask) поверх PostgreSQL.
-Вся бизнес-логика целостности — в БД (ограничения, триггеры, RLS, функции).
+"""SMART UNIVERSITY - веб-интерфейс (Flask) поверх PostgreSQL.
+Вся бизнес-логика целостности - в БД (ограничения, триггеры, RLS, функции).
 Приложение подключается как su_admin и на время запроса выполняет SET LOCAL ROLE
 su_teacher / su_student, поэтому права БД применяются и к веб-пользователям."""
 import os, io, secrets, datetime as dt
@@ -11,7 +11,8 @@ from functools import wraps
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SU_SECRET', 'dev-secret-change-me')
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
+                  SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE') == '1')
 DSN = dict(host=os.environ.get('PGHOST', 'localhost'), port=os.environ.get('PGPORT', 5432),
            dbname=os.environ.get('SU_DB', 'smart_university'), user=os.environ.get('SU_DB_USER', 'su_admin'),
            password=os.environ.get('SU_DB_PASSWORD', 'admin_demo_pwd'))
@@ -55,7 +56,7 @@ def db_error(e):
     g.failed = True
     msg = getattr(getattr(e, 'diag', None), 'message_primary', None) or str(e)
     if 'row-level security' in msg:
-        msg = 'Доступ запрещён политикой безопасности БД (нет прав на эти данные).'
+        msg = 'Доступ запрещен политикой безопасности БД (нет прав на эти данные).'
     elif 'permission denied' in msg:
         msg = 'Недостаточно прав на уровне СУБД: ' + msg
     flash(msg, 'danger')
@@ -117,6 +118,9 @@ def table(title, cols, rows, **kw):
     return render_template('table.html', title=title, cols=cols, rows=rows, **kw)
 def form(title, fields, submit='Сохранить', back=None, extra=None):
     return render_template('form.html', title=title, fields=fields, submit=submit, back=back, extra=extra)
+def auth(title, fields, submit, eyebrow, h1, gold, lead, sub, section='Защищенный раздел', links=(), demo=False):
+    return render_template('auth_form.html', title=title, fields=fields, submit=submit, eyebrow=eyebrow, h1=h1, gold=gold, lead=lead,
+                           sub=sub, section=section, links=links, demo=demo)
 def F(name, label, type='text', options=None, value='', required=True, **kw):
     return dict(name=name, label=label, type=type, options=options, value=value if value is not None else '', required=required, **kw)
 def val(name, cast=None):
@@ -131,8 +135,8 @@ def login():
         c = psycopg2.connect(cursor_factory=psycopg2.extras.RealDictCursor, **DSN); cur = c.cursor()
         cur.execute("SELECT * FROM users WHERE login = %s", (name,)); u = cur.fetchone(); ok = False; err = 'Неверный логин или пароль'
         if u:
-            if u['is_blocked']: err = 'Учётная запись заблокирована администратором'
-            elif not u['is_approved']: err = 'Учётная запись ещё не активирована администратором'
+            if u['is_blocked']: err = 'Учетная запись заблокирована администратором'
+            elif not u['is_approved']: err = 'Учетная запись еще не активирована администратором'
             elif check_password_hash(u['password_hash'], pw): ok = True
             else:
                 cur.execute("UPDATE users SET failed_logins = failed_logins + 1, is_blocked = (failed_logins + 1 >= 5) WHERE user_id = %s", (u['user_id'],))
@@ -145,7 +149,9 @@ def login():
             session.clear(); session['uid'] = u['user_id']; csrf_value()
             return redirect(request.args.get('next') or url_for('index'))
         flash(err, 'danger')
-    return render_template('login.html')
+    return auth('Вход в систему', [F('login', 'Логин', placeholder='Ваш логин', autofocus=True), F('password', 'Пароль', 'password', placeholder='Ваш пароль')], 'Войти',
+                'Личный кабинет', 'Добро пожаловать в', 'SmartUniversity', 'Расписание, оценки, экзамены и отчеты университета доступны после входа.',
+                'Введите логин и пароль, выданные администратором.', links=[('/register', 'Нет аккаунта? Регистрация'), ('/forgot', 'Забыли пароль?'), ('/', '← На главную')], demo=True)
 
 @app.route('/logout')
 def logout():
@@ -155,7 +161,8 @@ def logout():
 def register():
     if request.method == 'POST':
         f = request.form
-        if len(f['password']) < 8: flash('Пароль — не короче 8 символов', 'danger')
+        if len(f['password']) < 8: flash('Пароль - не короче 8 символов', 'danger')
+        elif f['password'] != f.get('password2', f['password']): flash('Пароли не совпадают', 'danger')
         elif f['role'] not in ('student', 'teacher'): abort(400)
         else:
             c = psycopg2.connect(cursor_factory=psycopg2.extras.RealDictCursor, **DSN); cur = c.cursor()
@@ -166,8 +173,11 @@ def register():
             except psycopg2.Error as e:
                 c.rollback(); flash('Не удалось зарегистрироваться: ' + (e.diag.message_primary or 'ошибка') + ' (логин/почта заняты или некорректны)', 'danger')
             finally: c.close()
-    return form('Регистрация', [F('login', 'Логин (латиница/цифры)'), F('email', 'Email', 'email'), F('password', 'Пароль (≥ 8 символов)', 'password'),
-                F('role', 'Роль', 'select', [('student', 'Студент'), ('teacher', 'Преподаватель')])], 'Отправить заявку', url_for('login'))
+    return auth('Регистрация', [F('login', 'Логин (латиница и цифры)', placeholder='например, ivanov23', autofocus=True), F('email', 'Email', 'email', placeholder='name@example.com'),
+                F('password', 'Пароль (не короче 8 символов)', 'password', placeholder='Придумайте пароль'), F('password2', 'Повторите пароль', 'password', placeholder='Повторите пароль'),
+                F('role', 'Роль', 'select', [('student', 'Студент'), ('teacher', 'Преподаватель')])], 'Отправить заявку',
+                'Новый пользователь', 'Присоединяйтесь к', 'SmartUniversity', 'После отправки заявки администратор проверит данные и активирует вашу учетную запись.',
+                'Создайте учетную запись и дождитесь активации администратором.', 'Регистрация', links=[('/login', 'Уже есть аккаунт? Войти'), ('/', '← На главную')])
 
 @app.route('/forgot', methods=['GET', 'POST'])
 def forgot():
@@ -176,10 +186,11 @@ def forgot():
         tok = secrets.token_urlsafe(24)
         cur.execute("UPDATE users SET reset_token=%s, reset_expires=now()+interval '30 minutes' WHERE email=%s RETURNING user_id", (tok, request.form['email'].strip()))
         found = cur.fetchone(); c.commit(); c.close()
-        # В production ссылка отправляется письмом. Для демонстрации выводим её на экран.
+        # В production ссылка отправляется письмом. Для демонстрации выводим ее на экран.
         if found: flash(Markup('Ссылка для сброса (демо-режим, вместо e-mail): <a href="%s">%s</a>') % (url_for('reset', token=tok), url_for('reset', token=tok)), 'info')
         else: flash('Если такой e-mail существует, ссылка будет отправлена.', 'info')
-    return form('Восстановление пароля', [F('email', 'Email', 'email')], 'Получить ссылку', url_for('login'))
+    return auth('Восстановление пароля', [F('email', 'Email', 'email', placeholder='name@example.com', autofocus=True)], 'Получить ссылку', 'Доступ к аккаунту', 'Восстановим', 'доступ',
+                'Укажите e-mail учетной записи, и мы подготовим ссылку для создания нового пароля.', 'Ссылка действует 30 минут.', 'Восстановление', links=[('/login', '← Вернуться ко входу')])
 
 @app.route('/reset/<token>', methods=['GET', 'POST'])
 def reset(token):
@@ -187,13 +198,14 @@ def reset(token):
     cur.execute("SELECT user_id FROM users WHERE reset_token=%s AND reset_expires > now()", (token,)); u = cur.fetchone()
     if not u: c.close(); flash('Ссылка недействительна или устарела', 'danger'); return redirect(url_for('login'))
     if request.method == 'POST':
-        if len(request.form['password']) < 8: flash('Пароль — не короче 8 символов', 'danger')
+        if len(request.form['password']) < 8: flash('Пароль - не короче 8 символов', 'danger')
         else:
             cur.execute("UPDATE users SET password_hash=%s, reset_token=NULL, reset_expires=NULL, failed_logins=0 WHERE user_id=%s",
                         (generate_password_hash(request.form['password']), u['user_id'])); c.commit(); c.close()
-            flash('Пароль изменён', 'success'); return redirect(url_for('login'))
+            flash('Пароль изменен', 'success'); return redirect(url_for('login'))
     c.close()
-    return form('Новый пароль', [F('password', 'Новый пароль', 'password')], 'Сменить')
+    return auth('Новый пароль', [F('password', 'Новый пароль', 'password', placeholder='Не короче 8 символов')], 'Сменить пароль', 'Доступ к аккаунту', 'Создайте новый', 'пароль',
+                'Придумайте надежный пароль, который вы нигде больше не используете.', 'Пароль хранится только в виде хеша.', 'Новый пароль', links=[('/login', '← Вернуться ко входу')])
 
 @app.route('/password', methods=['GET', 'POST'])
 @login_required()
@@ -203,17 +215,26 @@ def change_password():
         c = psycopg2.connect(cursor_factory=psycopg2.extras.RealDictCursor, **DSN); cur = c.cursor()
         cur.execute("SELECT password_hash FROM users WHERE user_id=%s", (g.user['user_id'],)); h = cur.fetchone()['password_hash']
         if not check_password_hash(h, request.form['old']): flash('Текущий пароль неверен', 'danger')
-        elif len(request.form['new']) < 8: flash('Новый пароль — не короче 8 символов', 'danger')
+        elif len(request.form['new']) < 8: flash('Новый пароль - не короче 8 символов', 'danger')
         else:
             cur.execute("UPDATE users SET password_hash=%s WHERE user_id=%s", (generate_password_hash(request.form['new']), g.user['user_id']))
-            c.commit(); flash('Пароль изменён', 'success')
+            c.commit(); flash('Пароль изменен', 'success')
         c.close()
     return form('Смена пароля', [F('old', 'Текущий пароль', 'password'), F('new', 'Новый пароль', 'password')], 'Сменить')
 
 # ------------------------------------------------------------------ Главная
+@app.route('/features')
+def pub_features(): return render_template('features.html', title='Возможности')
+@app.route('/roles')
+def pub_roles(): return render_template('roles.html', title='Роли')
+@app.route('/about')
+def pub_about(): return render_template('about.html', title='О системе')
+@app.route('/contacts')
+def pub_contacts(): return render_template('contacts.html', title='Контакты')
+
 @app.route('/')
-@login_required()
 def index():
+    if not g.user: return render_template('landing.html')
     r = g.user['role']
     if r == 'student': return student_home()
     if r == 'teacher': return teacher_home()
@@ -226,7 +247,7 @@ def index():
 def student_home():
     sid = g.user['student_id']
     me = q1("SELECT * FROM v_student_overview WHERE student_id=%s", (sid,))
-    if not me: return render_template('empty.html', msg='Профиль студента не привязан к учётной записи.')
+    if not me: return render_template('empty.html', msg='Профиль студента не привязан к учетной записи.')
     rating = q1("SELECT fn_student_place(%s) AS place", (sid,))
     perf = q("SELECT p.*, fn_attendance_pct(p.student_id, p.subject_id) AS att FROM v_student_subject_perf p WHERE student_id=%s ORDER BY subject", (sid,))
     debts = q("SELECT sub.name subject, d.reason, d.value FROM academic_debts d JOIN subjects sub USING(subject_id) WHERE student_id=%s", (sid,))
@@ -280,7 +301,7 @@ def admin_logins():
 @login_required('admin')
 def admin_audit():
     t = request.args.get('table', '')
-    rows = q("""SELECT a.created_at, coalesce(u.login,'—') usr, a.db_user, a.table_name, a.operation, a.record_id,
+    rows = q("""SELECT a.created_at, coalesce(u.login,'-') usr, a.db_user, a.table_name, a.operation, a.record_id,
                 left(coalesce(a.new_data, a.old_data)::text, 120) data
                 FROM audit_logs a LEFT JOIN users u USING(user_id)
                 WHERE (%s = '' OR a.table_name = %s) ORDER BY audit_id DESC LIMIT 200""", (t, t))
@@ -306,10 +327,10 @@ def admin_settings():
 @login_required('admin')
 def admin_deleted():
     rows = [dict(id=r['archive_id'], rec=r['record_id'], name=r['data'].get('full_name'), at=r['deleted_at'],
-                 st='восстановлен' if r['restored_at'] else 'удалён',
+                 st='восстановлен' if r['restored_at'] else 'удален',
                  act='' if r['restored_at'] else post_btn(url_for('restore_deleted', aid=r['archive_id']), 'Восстановить', 'btn-success'))
             for r in q("SELECT * FROM deleted_archive WHERE table_name='students' ORDER BY archive_id DESC")]
-    return table('Архив удалённых студентов', [('id', '№'), ('rec', 'ID студента'), ('name', 'ФИО'), ('at', 'Удалён'), ('st', 'Статус'), ('act', '')], rows)
+    return table('Архив удаленных студентов', [('id', '№'), ('rec', 'ID студента'), ('name', 'ФИО'), ('at', 'Удален'), ('st', 'Статус'), ('act', '')], rows)
 
 @app.route('/admin/deleted/<int:aid>/restore', methods=['POST'])
 @login_required('admin')
@@ -377,13 +398,13 @@ def student_edit(sid):
 def student_archive(sid):
     s = q1("SELECT is_archived FROM students WHERE student_id=%s", (sid,)) or abort(404)
     ex("CALL sp_unarchive_student(%s)" % sid if s['is_archived'] else "CALL sp_archive_student(%s)" % sid)
-    flash('Статус архива изменён', 'success'); return redirect(request.referrer or url_for('students'))
+    flash('Статус архива изменен', 'success'); return redirect(request.referrer or url_for('students'))
 
 @app.route('/students/<int:sid>/delete', methods=['POST'])
 @login_required('admin')
 def student_delete(sid):
     ex("DELETE FROM students WHERE student_id=%s", (sid,))
-    flash('Студент удалён (копия сохранена в архиве удалённых)', 'success'); return redirect(url_for('students'))
+    flash('Студент удален (копия сохранена в архиве удаленных)', 'success'); return redirect(url_for('students'))
 
 @app.route('/students/<int:sid>')
 @login_required('admin', 'teacher')
@@ -394,7 +415,7 @@ def student_card(sid):
                 WHERE student_id=%s ORDER BY grade_date DESC, grade_id DESC LIMIT 30""", (sid,))
     exams = q("SELECT title, percent, passed, finished_at FROM v_exam_results WHERE student_id=%s ORDER BY finished_at DESC", (sid,))
     summ = q1("SELECT fn_student_avg(%s) a, fn_attendance_pct(%s) p", (sid, sid))
-    dele = post_btn(url_for('student_delete', sid=sid), 'Удалить навсегда', 'btn-danger', 'Удалить студента? Копия попадёт в архив удалённых.') if g.user['role'] == 'admin' else ''
+    dele = post_btn(url_for('student_delete', sid=sid), 'Удалить навсегда', 'btn-danger', 'Удалить студента? Копия попадет в архив удаленных.') if g.user['role'] == 'admin' else ''
     return render_template('student_card.html', s=s, perf=perf, hist=hist, exams=exams, summ=summ, dele=dele)
 
 # ------------------------------------------------------------------ Преподаватели
@@ -632,7 +653,7 @@ def exams():
         for r in rows:
             can = r['start_time'] <= dt.datetime.now(r['start_time'].tzinfo) <= r['available_until']
             if r['open_attempt']: act = link('Продолжить', url_for('attempt', aid=r['open_attempt']), 'btn btn-sm btn-warning')
-            elif can and r['used'] < r['max_attempts']: act = post_btn(url_for('exam_start', eid=r['exam_id']), 'Начать', 'btn-success', 'Начать экзамен? Время пойдёт сразу (%d мин).' % r['duration_min'])
+            elif can and r['used'] < r['max_attempts']: act = post_btn(url_for('exam_start', eid=r['exam_id']), 'Начать', 'btn-success', 'Начать экзамен? Время пойдет сразу (%d мин).' % r['duration_min'])
             else: act = 'недоступен' if not can else 'попытки исчерпаны'
             out.append(dict(r, tries='%d / %d' % (r['used'], r['max_attempts']), act=act))
         return table('Мои экзамены', [('title', 'Экзамен'), ('subject', 'Дисциплина'), ('start_time', 'Открыт с'), ('available_until', 'До'), ('duration_min', 'Минут'), ('tries', 'Попытки'), ('act', '')], out,
@@ -658,10 +679,10 @@ def exam_new():
                  (sub, grp, u.get('teacher_id') or q1("SELECT teacher_id FROM teacher_subjects WHERE subject_id=%s AND group_id=%s", (sub, grp))['teacher_id'],
                   f['title'], f['start_time'], f['available_until'], f['duration_min'], f['max_attempts'], f['pass_percent'])).fetchone()['exam_id']
         flash('Экзамен создан. Добавьте вопросы.', 'success'); return redirect(url_for('exam_detail', eid=eid))
-    opts = q("""SELECT ts.subject_id, ts.group_id, sub.name||' — '||gr.name label FROM teacher_subjects ts JOIN subjects sub USING(subject_id) JOIN study_groups gr USING(group_id)
+    opts = q("""SELECT ts.subject_id, ts.group_id, sub.name||' - '||gr.name label FROM teacher_subjects ts JOIN subjects sub USING(subject_id) JOIN study_groups gr USING(group_id)
                 WHERE (%s::int IS NULL OR ts.teacher_id=%s) ORDER BY 3""", (u.get('teacher_id'),) * 2)
     now = dt.datetime.now().replace(second=0, microsecond=0)
-    return form('Новый экзамен', [F('title', 'Название'), F('sg', 'Дисциплина — группа', 'select', [('%s-%s' % (o['subject_id'], o['group_id']), o['label']) for o in opts]),
+    return form('Новый экзамен', [F('title', 'Название'), F('sg', 'Дисциплина - группа', 'select', [('%s-%s' % (o['subject_id'], o['group_id']), o['label']) for o in opts]),
         F('start_time', 'Открыт с', 'datetime-local', value=now.isoformat(timespec='minutes')), F('available_until', 'Начать можно до', 'datetime-local', value=(now + dt.timedelta(days=7)).isoformat(timespec='minutes')),
         F('duration_min', 'Длительность попытки, мин', 'number', value=30), F('max_attempts', 'Макс. попыток', 'number', value=1), F('pass_percent', 'Проходной балл, %', 'number', value=50)], 'Создать', url_for('exams'))
 
@@ -684,13 +705,13 @@ def exam_detail(eid):
 @app.route('/questions/<int:qid>/delete', methods=['POST'])
 @login_required('teacher', 'admin')
 def question_delete(qid):
-    ex("DELETE FROM questions WHERE question_id=%s", (qid,)); flash('Вопрос удалён', 'success'); return redirect(request.referrer or url_for('exams'))
+    ex("DELETE FROM questions WHERE question_id=%s", (qid,)); flash('Вопрос удален', 'success'); return redirect(request.referrer or url_for('exams'))
 
 @app.route('/exams/<int:eid>/results')
 @login_required('teacher', 'admin')
 def exam_results(eid):
     rows = q("SELECT * FROM v_exam_results WHERE exam_id=%s ORDER BY full_name, started_at", (eid,))
-    for r in rows: r['res'] = 'сдан' if r['passed'] else 'не сдан'; r['st'] = 'время вышло' if r['status'] == 'expired' else 'завершён'
+    for r in rows: r['res'] = 'сдан' if r['passed'] else 'не сдан'; r['st'] = 'время вышло' if r['status'] == 'expired' else 'завершен'
     return table('Результаты экзамена', [('full_name', 'Студент'), ('group_name', 'Группа'), ('points', 'Баллы'), ('max_points', 'Макс.'), ('percent', '%'), ('res', 'Итог'), ('st', 'Завершение'), ('started_at', 'Начало')], rows)
 
 @app.route('/exams/<int:eid>/start', methods=['POST'])
@@ -706,7 +727,7 @@ def attempt(aid):
     a = q1("SELECT a.*, e.title, e.duration_min, greatest(0, extract(epoch FROM a.deadline - now()))::int AS left_sec FROM exam_attempts a JOIN exams e USING(exam_id) WHERE attempt_id=%s", (aid,)) or abort(404)
     if request.method == 'POST':
         if a['status'] != 'in_progress':
-            flash('Время экзамена вышло — ответы больше не принимаются', 'warning'); return redirect(url_for('attempt_result', aid=aid))
+            flash('Время экзамена вышло - ответы больше не принимаются', 'warning'); return redirect(url_for('attempt_result', aid=aid))
         alive = True
         for qq in q("SELECT question_id FROM questions WHERE exam_id=%s", (a['exam_id'],)):
             ids = [int(x) for x in request.form.getlist('q%d' % qq['question_id'])]
@@ -732,7 +753,7 @@ def attempt_result(aid):
 @login_required('student')
 def my_exam_results():
     rows = q("SELECT * FROM v_exam_results WHERE student_id=%s ORDER BY started_at DESC", (g.user['student_id'],))
-    for r in rows: r['res'] = 'сдан' if r['passed'] else 'не сдан'; r['st'] = 'время вышло' if r['status'] == 'expired' else 'завершён'
+    for r in rows: r['res'] = 'сдан' if r['passed'] else 'не сдан'; r['st'] = 'время вышло' if r['status'] == 'expired' else 'завершен'
     return table('История попыток', [('title', 'Экзамен'), ('subject', 'Дисциплина'), ('started_at', 'Начало'), ('percent', '%'), ('res', 'Итог'), ('st', 'Завершение')], rows)
 
 # ------------------------------------------------------------------ Кабинет студента
@@ -775,7 +796,7 @@ def notify():
         "SELECT DISTINCT g.group_id, g.name FROM study_groups g JOIN teacher_subjects ts USING(group_id) WHERE ts.teacher_id=%s ORDER BY 2", (u['teacher_id'],))
     return form('Уведомление группе', [F('group_id', 'Группа', 'select', [(x['group_id'], x['name']) for x in groups]), F('title', 'Тема'), F('body', 'Текст', 'textarea')], 'Отправить')
 
-# ------------------------------------------------------------------ Отчёты
+# ------------------------------------------------------------------ Отчеты
 REPORTS = {
  'students': ('Список студентов по факультетам/специальностям/группам', "SELECT faculty, specialty, group_name, full_name, student_card_no FROM v_student_overview WHERE NOT is_archived ORDER BY 1,2,3,4",
               ['faculty', 'specialty', 'group_name', 'full_name', 'student_card_no'], ['Факультет', 'Специальность', 'Группа', 'ФИО', 'Билет']),
@@ -814,7 +835,7 @@ def report(name):
     return table(title, list(zip(keys, heads)), rows, top=extra)
 
 @app.errorhandler(403)
-def e403(e): return render_template('empty.html', msg='Доступ запрещён: у вашей роли нет прав на эту страницу.'), 403
+def e403(e): return render_template('empty.html', msg='Доступ запрещен: у вашей роли нет прав на эту страницу.'), 403
 
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=5000, debug=False)

@@ -2,9 +2,9 @@
 <div class="d-flex justify-content-between"><h3>{{s.full_name}} {% if s.is_archived %}<span class="badge bg-secondary">в архиве</span>{% endif %}</h3><div>{{dele}}</div></div>
 <div class="row g-3"><div class="col-lg-4"><div class="card card-body">
 <div>Билет: <b>{{s.student_card_no}}</b></div><div>Дата рождения: {{s.birth_date}}</div><div>Группа: {{s.group_name}}</div><div>Специальность: {{s.specialty}}</div><div>Факультет: {{s.faculty}}</div>
-<div>Поступил: {{s.admission_year}}</div><div>Статус: {{STATUS_RU[s.status]}}</div><div>Тел.: {{s.phone or '—'}}</div><div>Email: {{s.email or '—'}}</div>
+<div>Поступил: {{s.admission_year}}</div><div>Статус: {{STATUS_RU[s.status]}}</div><div>Тел.: {{s.phone or '-'}}</div><div>Email: {{s.email or '-'}}</div>
 <hr><div>Средний балл: <b>{{summ.a}}</b> · Посещаемость: <b>{{summ.p}}%</b></div></div></div>
 <div class="col-lg-8"><div class="card card-body mb-3"><h5>Успеваемость</h5><table class="table table-sm"><tr><th>Дисциплина</th><th>Ср.</th><th>Оценок</th><th>Посещ.</th></tr>
-{% for p in perf %}<tr><td>{{p.subject}}</td><td>{{p.avg_score if p.avg_score is not none else '—'}}</td><td>{{p.grades_count}}</td><td>{{p.att}}%</td></tr>{% endfor %}</table></div>
+{% for p in perf %}<tr><td>{{p.subject}}</td><td>{{p.avg_score if p.avg_score is not none else '-'}}</td><td>{{p.grades_count}}</td><td>{{p.att}}%</td></tr>{% endfor %}</table></div>
 <div class="card card-body mb-3"><h5>История оценок</h5><table class="table table-sm">{% for h in hist %}<tr><td>{{h.grade_date}}</td><td>{{h.subject}}</td><td>{{h.grade_type}}</td><td>{{h.score}}</td></tr>{% else %}<tr><td class="text-muted">Нет оценок (или нет доступа)</td></tr>{% endfor %}</table></div>
 <div class="card card-body"><h5>Экзамены</h5><table class="table table-sm">{% for e in exams %}<tr><td>{{e.title}}</td><td>{{e.percent}}%</td><td>{{'сдан' if e.passed else 'не сдан'}}</td></tr>{% else %}<tr><td class="text-muted">Нет результатов</td></tr>{% endfor %}</table></div></div></div>{% endblock %}

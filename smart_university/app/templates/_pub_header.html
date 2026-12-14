@@ -1,0 +1,6 @@
+<header class="pub-header" id="ph"><div class="in">
+ <a href="/">{% include '_logo.html' %}</a>
+ <button class="pub-burger" onclick="document.getElementById('ph').classList.toggle('open')" aria-label="Меню">☰</button>
+ <nav class="pub-nav">{% for h,t in [('/','Главная'),('/features','Возможности'),('/roles','Роли'),('/about','О системе'),('/contacts','Контакты')] %}<a href="{{h}}" class="{{'on' if request.path==h}}">{{t}}</a>{% endfor %}</nav>
+ <div class="pub-act"><a class="btn btn-ghost" href="/register">Регистрация</a><a class="btn btn-gold" href="/login">Войти</a></div>
+</div></header>

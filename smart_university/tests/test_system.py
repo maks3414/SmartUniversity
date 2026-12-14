@@ -1,5 +1,5 @@
 """Автотесты SMART UNIVERSITY. Запуск: python tests/test_system.py
-Создаёт временную БД su_test из smart_university (шаблон), прогоняет сценарии и пишет docs/test_report.md."""
+Создает временную БД su_test из smart_university (шаблон), прогоняет сценарии и пишет docs/test_report.md."""
 import os, sys, re, datetime as dt, subprocess
 os.environ['SU_DB'] = 'su_test'
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'app'))
@@ -37,14 +37,14 @@ def sees(resp, text): return text in flashes(resp)
 admin = client('admin', 'Admin#2026'); t1 = client('teacher01', 'Teacher#2026'); s1 = client('student001', 'Student#2026')
 
 # ---------------- Авторизация
-r = admin.get('/'); rec('A01', 'Вход администратора по логину и паролю', '200, панель администратора', r.status_code == 200 and sees(r, 'Панель администратора'))
+r = admin.get('/'); rec('A01', 'Вход администратора по логину и паролю', '200, панель администратора', r.status_code == 200 and (sees(r, 'Панель') and sees(r, 'администратора')))
 bad = client(); r = post(bad, '/login', login='admin', password='wrong'); rec('A02', 'Вход с неверным паролем', 'Отказ, сообщение об ошибке', sees(r, 'Неверный логин'))
 r = post(client(), '/login', login='newuser', password='Student#2026'); rec('A03', 'Вход неактивированного пользователя', 'Отказ: ожидает активации', sees(r, 'не активирована'))
 r = post(client(), '/login', login='blocked_demo', password='Student#2026'); rec('A04', 'Вход заблокированного пользователя', 'Отказ: заблокирована', sees(r, 'заблокирована'))
 cl = client(); post(cl, '/register', login='locktest', email='lock@smart.edu', password='Password#1', role='student')
 rec('A05', 'Регистрация нового пользователя', 'Запись создана, is_approved=false', dbq("SELECT is_approved FROM users WHERE login='locktest'")[0]['is_approved'] is False)
 uid = dbq("SELECT user_id FROM users WHERE login='locktest'")[0]['user_id']; post(admin, '/admin/users/%d/approve' % uid)
-rec('A06', 'Активация учётной записи администратором', 'is_approved=true', dbq("SELECT is_approved FROM users WHERE user_id=%s", (uid,))[0]['is_approved'])
+rec('A06', 'Активация учетной записи администратором', 'is_approved=true', dbq("SELECT is_approved FROM users WHERE user_id=%s", (uid,))[0]['is_approved'])
 for _ in range(5): post(client(), '/login', login='locktest', password='bad')
 rec('A07', 'Автоблокировка после 5 неудачных входов', 'is_blocked=true', dbq("SELECT is_blocked FROM users WHERE user_id=%s", (uid,))[0]['is_blocked'])
 post(admin, '/admin/users/%d/unblock' % uid); r = post(client(), '/login', login='locktest', password='Password#1')
@@ -52,7 +52,7 @@ rec('A08', 'Разблокировка администратором и пов�
 cl = client(); post(cl, '/forgot', email='lock@smart.edu'); tok = dbq("SELECT reset_token FROM users WHERE user_id=%s", (uid,))[0]['reset_token']
 post(cl, '/reset/' + tok, password='NewPass#2026'); r = post(client(), '/login', login='locktest', password='NewPass#2026')
 rec('A09', 'Восстановление пароля по токену', 'Вход с новым паролем', sees(r, 'locktest'))
-h = dbq("SELECT password_hash FROM users WHERE login='admin'")[0]['password_hash']; rec('A10', 'Пароли хранятся только в виде хеша', 'Хеш scrypt/pbkdf2, не открытый текст', h.startswith(('scrypt:', 'pbkdf2:')) and 'Admin#2026' not in h, h[:20] + '…')
+h = dbq("SELECT password_hash FROM users WHERE login='admin'")[0]['password_hash']; rec('A10', 'Пароли хранятся только в виде хеша', 'Хеш scrypt/pbkdf2, не открытый текст', h.startswith(('scrypt:', 'pbkdf2:')) and 'Admin#2026' not in h, h[:20] + '...')
 r = client().post('/login', data={'login': 'admin', 'password': 'Admin#2026'}); rec('A11', 'POST без CSRF-токена', 'HTTP 400', r.status_code == 400)
 rec('A12', 'История входов фиксируется', 'Есть успешные и неуспешные записи', dbq("SELECT count(*) FILTER (WHERE success) s, count(*) FILTER (WHERE NOT success) f FROM login_history")[0]['f'] >= 6)
 
@@ -60,7 +60,7 @@ rec('A12', 'История входов фиксируется', 'Есть ус�
 rec('B01', 'Анонимный пользователь → /students', 'Редирект на /login', client().get('/students').status_code == 302)
 rec('B02', 'Студент открывает список студентов', 'HTTP 403', s1.get('/students').status_code == 403)
 rec('B03', 'Преподаватель открывает /admin/users', 'HTTP 403', t1.get('/admin/users').status_code == 403)
-rec('B04', 'Студент открывает отчёты', 'HTTP 403', s1.get('/reports').status_code == 403)
+rec('B04', 'Студент открывает отчеты', 'HTTP 403', s1.get('/reports').status_code == 403)
 pages = {'admin': ['/', '/students', '/students?q=Иванов', '/students/1', '/teachers', '/teachers/1', '/ref/faculties', '/ref/specialties', '/ref/groups', '/ref/subjects', '/ref/classrooms', '/curriculum', '/schedule', '/exams', '/exams/1', '/exams/1/results', '/reports', '/admin/users', '/admin/logins', '/admin/audit', '/admin/deleted', '/admin/settings', '/notify', '/schedule/new', '/students/new', '/teachers/new', '/exams/new', '/journal/1/1'] + ['/reports/' + k for k in A.REPORTS],
          'teacher': ['/', '/my/lessons', '/students', '/schedule', '/exams', '/exams/new', '/reports', '/notify', '/teachers', '/reports/top', '/reports/workload'],
          'student': ['/', '/schedule', '/my/grades', '/my/attendance', '/exams', '/my/exams', '/notifications']}
@@ -127,7 +127,7 @@ rec('D04', 'Занятие без пересечений', 'Добавлено',
 lid = dbq("SELECT lesson_id FROM schedule WHERE teacher_id=%s AND lesson_date<=current_date LIMIT 1", (tch['teacher_id'],))[0]['lesson_id']
 sts = dbq("SELECT s.student_id FROM students s JOIN schedule l ON l.group_id=s.group_id WHERE l.lesson_id=%s AND NOT s.is_archived", (lid,))
 post(t1, '/attendance/%d' % lid, **{'st%d' % sts[0]['student_id']: 'absent', 'c%d' % sts[0]['student_id']: 'болел'})
-rec('D05', 'Преподаватель отмечает посещаемость своего занятия', 'Статус absent сохранён', dbq("SELECT status FROM attendance WHERE lesson_id=%s AND student_id=%s", (lid, sts[0]['student_id']))[0]['status'] == 'absent')
+rec('D05', 'Преподаватель отмечает посещаемость своего занятия', 'Статус absent сохранен', dbq("SELECT status FROM attendance WHERE lesson_id=%s AND student_id=%s", (lid, sts[0]['student_id']))[0]['status'] == 'absent')
 foreign_l = dbq("SELECT lesson_id FROM schedule WHERE teacher_id<>%s LIMIT 1", (tch['teacher_id'],))[0]['lesson_id']
 rec('D06', 'Посещаемость на чужом занятии', 'HTTP 403', t1.get('/attendance/%d' % foreign_l).status_code == 403)
 
@@ -143,10 +143,10 @@ form_['q%d' % qs[0]['question_id']] = [dbq("SELECT answer_id FROM answers WHERE 
 form_['_csrf'] = 'tok'; sc.post('/attempt/%d' % aid, data=form_, follow_redirects=True)
 res = dbq("SELECT * FROM exam_results WHERE attempt_id=%s", (aid,))[0]
 rec('E02', 'Автопроверка теста (4 из 5 верно, в т.ч. вопрос с 2 правильными ответами)', '80%, экзамен сдан', float(res['percent']) == 80.0 and res['passed'], 'percent=%s' % res['percent'])
-r = sc.get('/attempt/%d' % aid, follow_redirects=True); rec('E03', 'Просмотр завершённой попытки', 'Показан результат, форма ответов закрыта', sees(r, 'Экзамен сдан'))
+r = sc.get('/attempt/%d' % aid, follow_redirects=True); rec('E03', 'Просмотр завершенной попытки', 'Показан результат, форма ответов закрыта', sees(r, 'Экзамен сдан'))
 try: dbq("INSERT INTO attempt_answers VALUES (%s,%s,%s)", (aid, qs[0]['question_id'], qs[0]['good'][0])); ok, m = False, ''
 except psycopg2.Error as e: ok, m = 'запрещено' in e.diag.message_primary, e.diag.message_primary
-rec('E04', 'Изменение ответов в завершённой попытке (прямой SQL)', 'Триггер запрещает', ok, m)
+rec('E04', 'Изменение ответов в завершенной попытке (прямой SQL)', 'Триггер запрещает', ok, m)
 r = post(sc, '/exams/1/start'); a2 = int(re.search(r'/attempt/(\d+)', r.request.path).group(1)); dbq('SELECT fn_finish_attempt(%s)', (a2,)); r = post(sc, '/exams/1/start')
 rec('E05', 'Лимит попыток (max_attempts=2)', 'Третья попытка отклонена', sees(r, 'Лимит попыток') or sees(r, 'исчерпан'), flashes(r).strip()[-80:])
 # таймаут
@@ -155,7 +155,7 @@ sc2.post('/attempt/%d' % aid2, data={'_csrf': 'tok', 'q%d' % qs[0]['question_id'
 dbq("UPDATE exam_attempts SET started_at=now()-interval '40 minutes', deadline=now()-interval '20 minutes' WHERE attempt_id=%s", (aid2,))
 r = sc2.post('/attempt/%d' % aid2, data={'_csrf': 'tok', 'q%d' % qs[1]['question_id']: qs[1]['good'], 'finish': '1'}, follow_redirects=True)
 rr = dbq("SELECT a.status, (SELECT count(*) FROM attempt_answers x WHERE x.attempt_id=a.attempt_id) n FROM exam_attempts a WHERE attempt_id=%s", (aid2,))[0]
-rec('E06', 'Ответ после окончания времени экзамена', 'Попытка закрыта (expired), новый ответ не сохранён (в БД 2 выбора: только до дедлайна)', rr['status'] == 'expired' and rr['n'] == len(qs[0]['good']), str(dict(rr)))
+rec('E06', 'Ответ после окончания времени экзамена', 'Попытка закрыта (expired), новый ответ не сохранен (в БД 2 выбора: только до дедлайна)', rr['status'] == 'expired' and rr['n'] == len(qs[0]['good']), str(dict(rr)))
 dbq("UPDATE exam_attempts SET status='in_progress', deadline=now()-interval '1 minute' WHERE attempt_id=%s", (aid2,)); dbq("DELETE FROM exam_results WHERE attempt_id=%s", (aid2,))
 sc2.get('/exams'); rec('E07', 'Автозакрытие просроченных попыток при обращении к модулю', 'Статус expired + результат записан', dbq("SELECT status FROM exam_attempts WHERE attempt_id=%s", (aid2,))[0]['status'] == 'expired' and dbq("SELECT count(*) n FROM exam_results WHERE attempt_id=%s", (aid2,))[0]['n'] == 1)
 try: dbq("SELECT is_correct FROM answers", role='su_student'); ok, m = False, ''
@@ -167,7 +167,7 @@ r = post(client(other_group_stud, 'Student#2026'), '/exams/1/start'); rec('E09',
 sg = dbq("SELECT subject_id, group_id FROM teacher_subjects WHERE teacher_id=%s LIMIT 1", (tch['teacher_id'],))[0]
 r = post(t1, '/exams/new', title='Тест автотеста', sg='%s-%s' % (sg['subject_id'], sg['group_id']), start_time='2026-12-14T09:00', available_until='2026-12-30T09:00', duration_min=15, max_attempts=1, pass_percent=60)
 nid = dbq("SELECT max(exam_id) m FROM exams")[0]['m']; post(t1, '/exams/%d' % nid, text='2+2?', points='1', a1='4', c1='on', a2='5', a3='3', a4='22')
-rec('E10', 'Преподаватель создаёт экзамен и вопрос с вариантами', 'Экзамен + 1 вопрос + 4 варианта (1 верный)', dbq("SELECT count(*) n FROM answers a JOIN questions q USING(question_id) WHERE q.exam_id=%s", (nid,))[0]['n'] == 4)
+rec('E10', 'Преподаватель создает экзамен и вопрос с вариантами', 'Экзамен + 1 вопрос + 4 варианта (1 верный)', dbq("SELECT count(*) n FROM answers a JOIN questions q USING(question_id) WHERE q.exam_id=%s", (nid,))[0]['n'] == 4)
 
 # ---------------- Студенты: CRUD, архив, удаление/восстановление
 grp = dbq("SELECT group_id FROM study_groups LIMIT 1")[0]['group_id']
@@ -179,20 +179,20 @@ rec('F02', 'Дублирование номера студенческого б�
 r = post(admin, '/students/new', full_name='Будущий Студент', birth_date='2030-01-01', student_card_no='SU99BAD', group_id=grp, admission_year=2024, status='active')
 rec('F03', 'Дата рождения в будущем (CHECK)', 'Отказ', dbq("SELECT count(*) n FROM students WHERE student_card_no='SU99BAD'")[0]['n'] == 0)
 r = admin.get('/students?q=SU99TEST'); rec('F04', 'Поиск по номеру студенческого билета', 'Найден 1 студент', sees(r, 'Тестов Тест'))
-r = admin.get('/students?q=тестов'); rec('F05', 'Поиск по ФИО (без учёта регистра)', 'Найден', sees(r, 'Тестов Тест'))
+r = admin.get('/students?q=тестов'); rec('F05', 'Поиск по ФИО (без учета регистра)', 'Найден', sees(r, 'Тестов Тест'))
 post(admin, '/students/%d/archive' % newid); rec('F06', 'Архивирование студента', 'is_archived=true, не виден в основном списке', dbq("SELECT is_archived FROM students WHERE student_id=%s", (newid,))[0]['is_archived'] and not sees(admin.get('/students?q=SU99TEST'), 'Тестов Тест'))
 post(admin, '/students/%d/archive' % newid); rec('F07', 'Разархивирование', 'is_archived=false', not dbq("SELECT is_archived FROM students WHERE student_id=%s", (newid,))[0]['is_archived'])
 post(admin, '/students/%d/delete' % newid)
-rec('F08', 'Удаление студента: копия попадает в архив удалённых', 'Студента нет в students, есть в deleted_archive', dbq("SELECT count(*) n FROM students WHERE student_id=%s", (newid,))[0]['n'] == 0 and dbq("SELECT count(*) n FROM deleted_archive WHERE record_id=%s", (str(newid),))[0]['n'] == 1)
+rec('F08', 'Удаление студента: копия попадает в архив удаленных', 'Студента нет в students, есть в deleted_archive', dbq("SELECT count(*) n FROM students WHERE student_id=%s", (newid,))[0]['n'] == 0 and dbq("SELECT count(*) n FROM deleted_archive WHERE record_id=%s", (str(newid),))[0]['n'] == 1)
 aid_ = dbq("SELECT archive_id FROM deleted_archive WHERE record_id=%s", (str(newid),))[0]['archive_id']; post(admin, '/admin/deleted/%d/restore' % aid_)
-rec('F09', 'Восстановление удалённого студента из архива', 'Студент снова в students', dbq("SELECT count(*) n FROM students WHERE student_id=%s AND student_card_no='SU99TEST'", (newid,))[0]['n'] == 1)
+rec('F09', 'Восстановление удаленного студента из архива', 'Студент снова в students', dbq("SELECT count(*) n FROM students WHERE student_id=%s AND student_card_no='SU99TEST'", (newid,))[0]['n'] == 1)
 r = post(admin, '/students/1/delete'); rec('F10', 'Удаление студента, у которого есть оценки (FK RESTRICT)', 'Отказ, студент остался', dbq("SELECT count(*) n FROM students WHERE student_id=1")[0]['n'] == 1, flashes(r).strip()[-100:])
 aud = dbq("SELECT operation, count(*) n FROM audit_logs WHERE table_name='students' GROUP BY 1"); ops = {x['operation'] for x in aud}
 rec('G01', 'Аудит INSERT/UPDATE/DELETE таблицы students', 'В audit_logs есть все 3 операции', ops == {'INSERT', 'UPDATE', 'DELETE'}, str(ops))
 rec('G02', 'В аудите пароли не сохраняются', 'password_hash отсутствует в old/new_data', dbq("SELECT count(*) n FROM audit_logs WHERE table_name='users' AND (new_data ? 'password_hash' OR old_data ? 'password_hash')")[0]['n'] == 0)
 rec('G03', 'Аудит содержит автора действия (user_id веб-пользователя)', 'user_id заполнен', dbq("SELECT count(*) n FROM audit_logs WHERE table_name='students' AND user_id IS NOT NULL")[0]['n'] > 0)
-# отчёты
-r = admin.get('/reports/top?export=xlsx'); rec('H01', 'Экспорт отчёта в Excel', 'HTTP 200, файл .xlsx (zip)', r.status_code == 200 and r.data[:2] == b'PK')
+# отчеты
+r = admin.get('/reports/top?export=xlsx'); rec('H01', 'Экспорт отчета в Excel', 'HTTP 200, файл .xlsx (zip)', r.status_code == 200 and r.data[:2] == b'PK')
 top = dbq("SELECT * FROM fn_top_students(10)"); rec('H02', 'Топ-10 студентов университета', '10 строк по убыванию рейтинга', len(top) == 10 and all(top[i]['rating'] >= top[i + 1]['rating'] for i in range(9)))
 n = dbq("SELECT fn_refresh_debts() n")[0]['n']; rec('H03', 'Формирование академических задолженностей по правилам', 'Список сформирован (>0)', n > 0, 'долгов: %d' % n)
 post(admin, '/admin/settings', low_gpa_threshold='60', debt_min_score='60', debt_min_attendance='60'); n2 = dbq("SELECT count(*) n FROM academic_debts")[0]['n']

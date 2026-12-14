@@ -1,0 +1,31 @@
+# Render Blueprint: база PostgreSQL + веб-сервис Flask (gunicorn)
+databases:
+  - name: smartuniversity-db
+    databaseName: smart_university
+    user: su_owner
+    plan: free
+
+services:
+  - type: web
+    name: smartuniversity
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --chdir app app:app --bind 0.0.0.0:$PORT --workers 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SU_SECRET
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: PGHOST
+        fromDatabase: {name: smartuniversity-db, property: host}
+      - key: PGPORT
+        fromDatabase: {name: smartuniversity-db, property: port}
+      - key: SU_DB
+        fromDatabase: {name: smartuniversity-db, property: database}
+      - key: SU_DB_USER
+        fromDatabase: {name: smartuniversity-db, property: user}
+      - key: SU_DB_PASSWORD
+        fromDatabase: {name: smartuniversity-db, property: password}

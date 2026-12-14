@@ -20,7 +20,7 @@ SELECT e.student_id, e.subject_id, (ARRAY['current','current','midterm','final']
        round((20 + random() * 80)::numeric, 1), DATE '2026-11-16' + (random() * 28)::int
 FROM enrollments e CROSS JOIN generate_series(1, 4) AS k
 WHERE e.student_id IN (SELECT student_id FROM students WHERE student_card_no LIKE 'LD%');
--- ~150 000 отметок посещаемости (проведённые занятия групп)
+-- ~150 000 отметок посещаемости (проведенные занятия групп)
 INSERT INTO attendance(lesson_id, student_id, status)
 SELECT l.lesson_id, s.student_id, (ARRAY['present','present','present','present','late','absent','excused'])[1 + (random() * 6)::int]
 FROM schedule l JOIN students s ON s.group_id = l.group_id
